@@ -1,0 +1,339 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RH850 F1KM-S1 I2C Boot/App Guide</title><style>body{font:17px/1.65 "Segoe UI","Microsoft JhengHei",sans-serif;max-width:1000px;margin:24px auto;padding:0 20px;color:#20252b}h1{font-size:28px}h2{font-size:23px;margin-top:1.6em}h3{font-size:19px}a{color:#006999}table{width:100%;border-collapse:collapse;font-size:15px}th,td{padding:7px;border:1px solid #c8cdd2;text-align:left;vertical-align:top}pre{padding:12px;background:#f3f4f5;white-space:pre-wrap;overflow-wrap:anywhere}code{font-family:Consolas,monospace}.diagram{margin:18px 0}.diagram svg{max-width:100%;height:auto}li{margin:5px 0}@media print{@page{size:A4;margin:14mm}body{font-size:11pt;max-width:none;margin:0;padding:0}h1{font-size:20pt}h2{font-size:16pt;break-after:avoid-page}h3{font-size:13pt;break-after:avoid-page}table{font-size:9pt}tr,pre,.diagram{break-inside:avoid-page}.diagram svg{max-height:210mm}a{color:#006999}p{orphans:3;widows:3}}.table-scroll{overflow-x:auto;max-width:100%}td,th{overflow-wrap:anywhere}table{min-width:580px}body{overflow-wrap:anywhere}@media print{.table-scroll{overflow:visible}table{min-width:0}}</style></head><body><main><h1 id="rh850f1km-s1-i2c-空殼-boot：boot64k-整合指南">RH850/F1KM-S1 I2C 空殼 Boot：Boot64K 整合指南</h1>
+<p><a href="../README.md">工程入口</a> · <a href="../README.en.md">English README</a> · <a href="PROJECT_GUIDE.html">HTML</a> · <a href="PROJECT_GUIDE.pdf">PDF</a></p>
+<h2 id="1-工程與責任">1. 工程與責任</h2>
+<ul>
+<li>本工程：<code>Sample_Project_RH850_S1_I2C_Empty_Boot64K</code>。</li>
+<li><a href="https://github.com/released/Sample_Project_RH850_S1_I2C_Empty_Boot64K_app/blob/main/README.md">配對工程</a>：獨立來源、SCFG、工程設定與輸出。</li>
+<li>MCU：R7F701684，100-pin，1 MiB Code Flash。</li>
+<li>IDE：CS+ for CC，CC-RH，目標顯示 <code>R7F701684</code>。</li>
+<li>外部晶體 16 MHz，CPU 120 MHz，OSTM0 每 1 ms 中斷。</li>
+<li>封包、握手、映像驗證及更新策略均由自訂協定實作。</li>
+</ul>
+<div class="diagram"><svg id="s4flow1" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 597.890625px;" viewBox="0 0 597.890625 750" role="graphics-document document" aria-roledescription="flowchart-v2" aria-describedby="chart-desc-s4flow1" aria-labelledby="chart-title-s4flow1"><title id="chart-title-s4flow1">S1 空殼啟動與交接</title><desc id="chart-desc-s4flow1">Reset 進入 Boot，初始化 RAM ECC 與周邊。自訂有效性回呼同意且沒有活動更新或 I2C 交易時才交接 App。App 可在回覆完成後要求重置回 Boot。</desc><style>#s4flow1{font-family:Microsoft JhengHei,sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#s4flow1 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#s4flow1 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#s4flow1 .error-icon{fill:#552222;}#s4flow1 .error-text{fill:#552222;stroke:#552222;}#s4flow1 .edge-thickness-normal{stroke-width:1px;}#s4flow1 .edge-thickness-thick{stroke-width:3.5px;}#s4flow1 .edge-pattern-solid{stroke-dasharray:0;}#s4flow1 .edge-thickness-invisible{stroke-width:0;fill:none;}#s4flow1 .edge-pattern-dashed{stroke-dasharray:3;}#s4flow1 .edge-pattern-dotted{stroke-dasharray:2;}#s4flow1 .marker{fill:#666;stroke:#666;}#s4flow1 .marker.cross{stroke:#666;}#s4flow1 svg{font-family:Microsoft JhengHei,sans-serif;font-size:16px;}#s4flow1 p{margin:0;}#s4flow1 .label{font-family:Microsoft JhengHei,sans-serif;color:#000000;}#s4flow1 .cluster-label text{fill:#333;}#s4flow1 .cluster-label span{color:#333;}#s4flow1 .cluster-label span p{background-color:transparent;}#s4flow1 .label text,#s4flow1 span{fill:#000000;color:#000000;}#s4flow1 .node rect,#s4flow1 .node circle,#s4flow1 .node ellipse,#s4flow1 .node polygon,#s4flow1 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#s4flow1 .rough-node .label text,#s4flow1 .node .label text,#s4flow1 .image-shape .label,#s4flow1 .icon-shape .label{text-anchor:middle;}#s4flow1 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#s4flow1 .rough-node .label,#s4flow1 .node .label,#s4flow1 .image-shape .label,#s4flow1 .icon-shape .label{text-align:center;}#s4flow1 .node.clickable{cursor:pointer;}#s4flow1 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#s4flow1 .arrowheadPath{fill:#333333;}#s4flow1 .edgePath .path{stroke:#666;stroke-width:1px;}#s4flow1 .flowchart-link{stroke:#666;fill:none;}#s4flow1 .edgeLabel{background-color:white;text-align:center;}#s4flow1 .edgeLabel p{background-color:white;}#s4flow1 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#s4flow1 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#s4flow1 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#s4flow1 .cluster text{fill:#333;}#s4flow1 .cluster span{color:#333;}#s4flow1 .node .collapsed-indicator{fill:#707070;stroke:none;opacity:0.6;}#s4flow1 .node .collapsed-separator{stroke:#707070;stroke-width:0.75px;}#s4flow1 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Microsoft JhengHei,sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#s4flow1 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#s4flow1 rect.text{fill:none;stroke-width:0;}#s4flow1 .icon-shape,#s4flow1 .image-shape{background-color:white;text-align:center;}#s4flow1 .icon-shape p,#s4flow1 .image-shape p{background-color:white;padding:2px;}#s4flow1 .icon-shape .label rect,#s4flow1 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#s4flow1 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#s4flow1 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#s4flow1 .node .neo-node{stroke:#999;}#s4flow1 [data-look="neo"].node rect,#s4flow1 [data-look="neo"].cluster rect,#s4flow1 [data-look="neo"].node polygon{stroke:url(#s4flow1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow1 [data-look="neo"].swimlane.cluster rect{filter:none;}#s4flow1 [data-look="neo"].node path{stroke:url(#s4flow1-gradient);stroke-width:1px;}#s4flow1 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow1 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#s4flow1 [data-look="neo"].node circle{stroke:url(#s4flow1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow1 [data-look="neo"].node circle .state-start{fill:#000000;}#s4flow1 [data-look="neo"].icon-shape .icon{fill:url(#s4flow1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow1 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#s4flow1-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow1 :root{--mermaid-font-family:Microsoft JhengHei,sans-serif;}</style><g><marker id="s4flow1_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow1_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow1_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow1_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="s4flow1_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow1_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow1_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow1_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow1_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow1_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow1_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="s4flow1_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M284.535,62L277.924,66.167C271.313,70.333,258.092,78.667,251.482,86.333C244.871,94,244.871,101,244.871,104.5L244.871,108" id="s4flow1-L_A_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_B_0" data-points="W3sieCI6Mjg0LjUzNDU1NTI4ODQ2MTU1LCJ5Ijo2Mn0seyJ4IjoyNDQuODcxMDkzNzUsInkiOjg3fSx7IngiOjI0NC44NzEwOTM3NSwieSI6MTEyfV0=" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M244.871,166L244.871,170.167C244.871,174.333,244.871,182.667,244.871,190.333C244.871,198,244.871,205,244.871,208.5L244.871,212" id="s4flow1-L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MjQ0Ljg3MTA5Mzc1LCJ5IjoxNjZ9LHsieCI6MjQ0Ljg3MTA5Mzc1LCJ5IjoxOTF9LHsieCI6MjQ0Ljg3MTA5Mzc1LCJ5IjoyMTZ9XQ==" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M200.333,337.462L184.597,351.052C168.86,364.641,137.387,391.821,121.651,412.91C105.914,434,105.914,449,105.914,456.5L105.914,464" id="s4flow1-L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MjAwLjMzMzA3MzE0NDUwNjIyLCJ5IjozMzcuNDYxOTc5Mzk0NTA2Mn0seyJ4IjoxMDUuOTE0MDYyNSwieSI6NDE5fSx7IngiOjEwNS45MTQwNjI1LCJ5Ijo0Njh9XQ==" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M289.409,337.462L305.146,351.052C320.882,364.641,352.355,391.821,368.092,410.91C383.828,430,383.828,441,383.828,446.5L383.828,452" id="s4flow1-L_C_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_E_0" data-points="W3sieCI6Mjg5LjQwOTExNDM1NTQ5MzgsInkiOjMzNy40NjE5NzkzOTQ1MDYyfSx7IngiOjM4My44MjgxMjUsInkiOjQxOX0seyJ4IjozODMuODI4MTI1LCJ5Ijo0NTZ9XQ==" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M383.828,534L383.828,538.167C383.828,542.333,383.828,550.667,383.828,558.333C383.828,566,383.828,573,383.828,576.5L383.828,580" id="s4flow1-L_E_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_E_F_0" data-points="W3sieCI6MzgzLjgyODEyNSwieSI6NTM0fSx7IngiOjM4My44MjgxMjUsInkiOjU1OX0seyJ4IjozODMuODI4MTI1LCJ5Ijo1ODR9XQ==" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M383.828,638L383.828,642.167C383.828,646.333,383.828,654.667,389.875,662.645C395.921,670.622,408.014,678.245,414.061,682.056L420.108,685.867" id="s4flow1-L_F_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_G_0" data-points="W3sieCI6MzgzLjgyODEyNSwieSI6NjM4fSx7IngiOjM4My44MjgxMjUsInkiOjY2M30seyJ4Ijo0MjMuNDkxNTg2NTM4NDYxNTUsInkiOjY4OH1d" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path><path d="M509.165,688L515.775,683.833C522.386,679.667,535.607,671.333,542.218,658.5C548.828,645.667,548.828,628.333,548.828,611C548.828,593.667,548.828,576.333,548.828,557C548.828,537.667,548.828,516.333,548.828,493C548.828,469.667,548.828,444.333,548.828,411.667C548.828,379,548.828,339,548.828,301C548.828,263,548.828,227,548.828,200.333C548.828,173.667,548.828,156.333,548.828,139C548.828,121.667,548.828,104.333,528.848,90.975C508.867,77.617,468.906,68.234,448.925,63.542L428.945,58.85" id="s4flow1-L_G_A_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_G_A_0" data-points="W3sieCI6NTA5LjE2NDY2MzQ2MTUzODQ1LCJ5Ijo2ODh9LHsieCI6NTQ4LjgyODEyNSwieSI6NjYzfSx7IngiOjU0OC44MjgxMjUsInkiOjYxMX0seyJ4Ijo1NDguODI4MTI1LCJ5Ijo1NTl9LHsieCI6NTQ4LjgyODEyNSwieSI6NDk1fSx7IngiOjU0OC44MjgxMjUsInkiOjQxOX0seyJ4Ijo1NDguODI4MTI1LCJ5IjoyOTl9LHsieCI6NTQ4LjgyODEyNSwieSI6MTkxfSx7IngiOjU0OC44MjgxMjUsInkiOjEzOX0seyJ4Ijo1NDguODI4MTI1LCJ5Ijo4N30seyJ4Ijo0MjUuMDUwNzgxMjUsInkiOjU3LjkzNjAyMzg0Nzc0MTM0fV0=" data-look="classic" marker-end="url(#s4flow1_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_A_B_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B_C_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(105.9140625, 419)"><g class="label" data-id="L_C_D_0" transform="translate(-8, -12)"><foreignObject width="16" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>否</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(383.828125, 419)"><g class="label" data-id="L_C_E_0" transform="translate(-8, -12)"><foreignObject width="16" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>是</p></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_E_F_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_F_G_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_G_A_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="s4flow1-flowchart-A-0" data-look="classic" transform="translate(327.37109375, 35)"><rect class="basic label-container" style="" x="-97.6796875" y="-27" width="195.359375" height="54"></rect><g class="label" style="" transform="translate(-67.6796875, -12)"><rect></rect><foreignObject width="135.359375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Reset 與 RAM ECC</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-B-1" data-look="classic" transform="translate(244.87109375, 139)"><rect class="basic label-container" style="" x="-117.515625" y="-27" width="235.03125" height="54"></rect><g class="label" style="" transform="translate(-87.515625, -12)"><rect></rect><foreignObject width="175.03125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Boot 時脈 RIIC1 OSTM0</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-C-3" data-look="classic" transform="translate(244.87109375, 299)"><polygon points="83,0 166,-83 83,-166 0,-83" class="label-container" transform="translate(-82.5, 83)"></polygon><g class="label" style="" transform="translate(-56, -12)"><rect></rect><foreignObject width="112" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>有效且允許交接</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-D-5" data-look="classic" transform="translate(105.9140625, 495)"><rect class="basic label-container" style="" x="-97.9140625" y="-27" width="195.828125" height="54"></rect><g class="label" style="" transform="translate(-67.9140625, -12)"><rect></rect><foreignObject width="135.828125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>Boot 前景協定空殼</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-E-7" data-look="classic" transform="translate(383.828125, 495)"><rect class="basic label-container" style="" x="-130" y="-39" width="260" height="78"></rect><g class="label" style="" transform="translate(-100, -24)"><rect></rect><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>停止周邊 設定 EBASE INTBP</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-F-9" data-look="classic" transform="translate(383.828125, 611)"><rect class="basic label-container" style="" x="-116.6484375" y="-27" width="233.296875" height="54"></rect><g class="label" style="" transform="translate(-86.6484375, -12)"><rect></rect><foreignObject width="173.296875" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>App startup 與前景協定</p></span></div></foreignObject></g></g><g class="node default" id="s4flow1-flowchart-G-11" data-look="classic" transform="translate(466.328125, 715)"><rect class="basic label-container" style="" x="-123.5625" y="-27" width="247.125" height="54"></rect><g class="label" style="" transform="translate(-93.5625, -12)"><rect></rect><foreignObject width="187.125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>完整回覆後 ReturnToBoot</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="s4flow1-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="s4flow1-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="s4flow1-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></linearGradient></svg></div>
+
+<p><code>main.c</code> 呼叫 <code>hardware_init()</code> 後持續執行 <code>loop()</code>。</p>
+<p>Boot 保留 256-entry IRQ table，涵蓋 RIIC1 的 240–243 channel。App 仍使用獨立的 512-entry table。</p>
+<p>選定時脈來源為 <code>generated_projection/evm_clock.c</code>：</p>
+<ul>
+<li>沿用既有 S1 的 16 MHz / CPU120 投影。</li>
+<li>原始 SC 時脈檔不直接連結。</li>
+<li>OSTM0 保留 60,000 個來源時脈的 1 ms 設定。</li>
+</ul>
+<p>Timer ISR 計數並舉旗，前景更新獨立 counter，不在 ISR 輸出 Log。</p>
+<h2 id="2-接線與-i2c-交易">2. 接線與 I2C 交易</h2>
+<div class="table-scroll" role="region" aria-label="對照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>功能</th>
+<th>Port / SC route</th>
+<th>設定</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SDA</td>
+<td>P8_0 / 42$1</td>
+<td>RIIC1SDA，開汲極</td>
+</tr>
+<tr>
+<td>SCL</td>
+<td>P8_1 / 43$1</td>
+<td>RIIC1SCL，開汲極</td>
+</tr>
+<tr>
+<td>位址</td>
+<td><code>DEVICE_I2C_ADDRESS</code></td>
+<td>7-bit <code>0x20</code></td>
+</tr>
+<tr>
+<td>緩衝區</td>
+<td><code>DEVICE_I2C_BUFFER_SIZE</code></td>
+<td>RX / TX 各 512 bytes</td>
+</tr>
+<tr>
+<td>可選 App Log TX / RX</td>
+<td>P0_2、P0_3</td>
+<td><code>DEVICE_LOG_ENABLE=0</code> 預設關閉</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>SDA/SCL 外接上拉至適當 I/O 電源，與 Host 共地。</li>
+<li>串聯電阻不能取代 I2C 上拉。</li>
+<li>SCFG route 使用 SDA <code>42$1</code>、SCL <code>43$1</code>，是 SC 內部腳位識別。</li>
+<li>不設定未知 LED 或電源腳位。可選 UART/USB 接線依既有 S1 EVM 確認。</li>
+</ul>
+<p>目前 transport 以 <strong>write → STOP → 前景處理 → read</strong> 交接：</p>
+<ol>
+<li>RIIC1 ISR 接收有界資料，STOP 才發布請求。</li>
+<li><code>Device_I2cTakeRequest()</code> 複製到前景 buffer。</li>
+<li><code>UserProtocol_Process(request, request_size)</code> 接收該完整 write。</li>
+<li>協定自行檢查命令、長度、序號、驗證及權限。</li>
+<li><code>Device_I2cPublishReply()</code> 複製回覆至 TX buffer。</li>
+<li>完整 read、最終 NACK 與 STOP 後才釋放回覆，並計入 DRT 預取。</li>
+</ol>
+<ul>
+<li>未處理請求不會被後續 write 覆寫。</li>
+<li>溢位或錯誤交易丟棄，不執行命令。</li>
+<li>提早 NACK 不算完整回覆，後續 read 可從頭重讀。</li>
+<li>無回覆的 read 僅傳回 <code>0xFF</code>，不代表協定成功。</li>
+<li>write 後直接 repeated START/read 不會發布前景請求；若自訂協定需要此行為，須調整 transport 交易邊界。</li>
+<li>不包含永久 BUSY 自動復原或協定 timeout 策略。</li>
+</ul>
+<h2 id="3-在-cs-建置與下載">3. 在 CS+ 建置與下載</h2>
+<ol>
+<li>開啟 <code>Sample_Project_RH850_S1_I2C_Empty_Boot64K.mtpj</code>。</li>
+<li>確認裝置 <code>R7F701684</code>，選擇 <code>DefaultBuild</code>。</li>
+<li>選擇 <strong>Rebuild Project</strong>，確認編譯、連結與工程既有檢查均完成。</li>
+<li>另外重建配對工程，不共用其輸出目錄。</li>
+<li>檢查 <code>DefaultBuild/image_summary.json</code> 的分區、實際位址占用及角色。</li>
+</ol>
+<div class="table-scroll" role="region" aria-label="對照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>使用檔案</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Boot 燒錄</td>
+<td><code>DefaultBuild/*_program.mot</code></td>
+</tr>
+<tr>
+<td>App 燒錄</td>
+<td><code>DefaultBuild/*_program.hex</code></td>
+</tr>
+<tr>
+<td>自訂 Host 傳輸</td>
+<td><code>DefaultBuild/*_update.bin</code>，從 App base 起算</td>
+</tr>
+<tr>
+<td>除錯符號</td>
+<td><code>.abs</code></td>
+</tr>
+</tbody></table></div>
+<p>App <code>.mot</code> 與 <code>.abs</code> 不包含封裝填補。部署使用 <code>*_program.hex</code>：</p>
+<ol>
+<li>在除錯工具的 <strong>Download File Settings → Download files → ...</strong> 開啟設定。</li>
+<li>App <code>.abs</code> 保留 Symbol download，取消 Object download。</li>
+<li>新增當次 <code>*_program.hex</code>，格式選 Intel HEX，offset 為 0。</li>
+<li>確認僅涵蓋 App 區，沒有 Boot 或 Option Byte 擦寫。</li>
+<li>先保有 Boot，再依 App 範圍下載 HEX。</li>
+<li>從 Reset 經 Boot 執行，不直接把 PC 設到 App <code>main()</code>。</li>
+</ol>
+<p>供電、燒錄器與接線由實板設定確認。
+未實作有效性時 Boot 會拒絕交接，App 本身不會因下載成功而自動執行。</p>
+<p>Smart Configurator 重新產生後：</p>
+<ol>
+<li>保持相同 SCFG、16 MHz 與 RIIC1 腳位。</li>
+<li>不將生成的 <code>r_cg_main.c</code> 或第二份 IRQ table 加入工程。</li>
+<li>維持工程本地 <code>main.c</code>、<code>generated_projection/device_vectors.c</code> 及各 ISR 綁定。</li>
+<li>在 CS+ Rebuild，核對實際設定及連結結果。</li>
+</ol>
+<h2 id="4-flash、ram-與-irq">4. Flash、RAM 與 IRQ</h2>
+<div class="table-scroll" role="region" aria-label="對照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>選定範圍</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Boot</td>
+<td><code>0x00000000–0x0000FFFF</code> · 64 KiB</td>
+</tr>
+<tr>
+<td>App entry</td>
+<td><code>0x00010000</code></td>
+</tr>
+<tr>
+<td>App EBASE / INTBP</td>
+<td><code>0x00010200</code> / <code>0x00010400</code></td>
+</tr>
+<tr>
+<td>App general code</td>
+<td><code>0x00011000</code></td>
+</tr>
+<tr>
+<td>Code Flash end</td>
+<td><code>0x000FFFFF</code></td>
+</tr>
+<tr>
+<td>Boot IRQ / App IRQ</td>
+<td>256 / 512 entries</td>
+</tr>
+<tr>
+<td>Boot IRQ table</td>
+<td><code>0x00000200–0x000005FF</code></td>
+</tr>
+<tr>
+<td>Boot 一般程式起點</td>
+<td><code>0x00000600</code></td>
+</tr>
+<tr>
+<td>一般資料 / BSS / stack</td>
+<td>自 <code>0xFEDF0000</code> 起，stack 2 KiB</td>
+</tr>
+<tr>
+<td>ECC-safe RAM reader</td>
+<td><code>0xFEDF7000–0xFEDF7FFF</code>，保留 4 KiB</td>
+</tr>
+<tr>
+<td>FCL RAM</td>
+<td><code>0xFEDF8000–0xFEDFEFFF</code>，保留 28 KiB</td>
+</tr>
+<tr>
+<td>Boot/App cookie</td>
+<td><code>0xFEDFFFF0–0xFEDFFFFF</code>，16 bytes</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>Boot 位址占用 12,848 bytes，實際程式與資料 12,833 bytes。</li>
+<li>64 KiB Boot 保留區剩餘 52,688 bytes，加入自訂協定後須重新確認。</li>
+<li>Boot 保留 36 個連結根，包含尚未被空白協定呼叫的 FCL、交接及回覆 API。</li>
+<li>Boot 使用 256-entry table，App 使用 512-entry table。</li>
+<li>RIIC1 TI/EE/RI/TEI 為 IRQ 240/241/242/243，OSTM0 為 IRQ 84。</li>
+<li>Boot 先遮蔽裝置已實作的 EI channel，再由周邊初始化啟用所需來源。</li>
+<li>新增 Boot IRQ 必須小於 256，並同步表格、綁定及檢查器。</li>
+<li>App 新增 IRQ 使用其獨立 512-entry table，不能直接縮成 Boot 表格。</li>
+</ul>
+<p>Boot 的 CS+ 設定保留：</p>
+<ol>
+<li><strong>Compile Options → Level of optimization → Code size precedence</strong>。</li>
+<li>Compile/Assemble 的 <strong>Output additional information for optimization at time of linkage</strong>。</li>
+<li><strong>Link Options → Perform optimization at time of linkage → All</strong>。</li>
+<li>執行起點設 <code>__reset_vector</code>，對應位址 0。</li>
+<li><strong>Symbols excluded from optimization of unreferenced symbol deletion</strong> 保留 <code>tools/boot_link_contract.json</code> 對應清單。</li>
+</ol>
+<p>預留 API 是可用的 Flash/交接服務，尚未包含任何自訂協定。
+不應以移除其連結根來宣稱完整 Boot 仍具有相同服務容量。</p>
+<h2 id="5-fcl-使用順序">5. FCL 使用順序</h2>
+<div class="diagram"><svg id="s4flow2" width="100%" xmlns="http://www.w3.org/2000/svg" class="flowchart" style="max-width: 539.828125px;" viewBox="0 0 539.828125 926" role="graphics-document document" aria-roledescription="flowchart-v2" aria-describedby="chart-desc-s4flow2" aria-labelledby="chart-title-s4flow2"><title id="chart-title-s4flow2">產品自訂協定與 Flash 服務邊界</title><desc id="chart-desc-s4flow2">自訂協定決定請求及映像有效性。Boot 僅提供安全初始化與擦寫服務。每次操作須檢查結果，完成回覆且更新停止後才允許交接。</desc><style>#s4flow2{font-family:Microsoft JhengHei,sans-serif;font-size:16px;fill:#000000;}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#s4flow2 .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#s4flow2 .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#s4flow2 .error-icon{fill:#552222;}#s4flow2 .error-text{fill:#552222;stroke:#552222;}#s4flow2 .edge-thickness-normal{stroke-width:1px;}#s4flow2 .edge-thickness-thick{stroke-width:3.5px;}#s4flow2 .edge-pattern-solid{stroke-dasharray:0;}#s4flow2 .edge-thickness-invisible{stroke-width:0;fill:none;}#s4flow2 .edge-pattern-dashed{stroke-dasharray:3;}#s4flow2 .edge-pattern-dotted{stroke-dasharray:2;}#s4flow2 .marker{fill:#666;stroke:#666;}#s4flow2 .marker.cross{stroke:#666;}#s4flow2 svg{font-family:Microsoft JhengHei,sans-serif;font-size:16px;}#s4flow2 p{margin:0;}#s4flow2 .label{font-family:Microsoft JhengHei,sans-serif;color:#000000;}#s4flow2 .cluster-label text{fill:#333;}#s4flow2 .cluster-label span{color:#333;}#s4flow2 .cluster-label span p{background-color:transparent;}#s4flow2 .label text,#s4flow2 span{fill:#000000;color:#000000;}#s4flow2 .node rect,#s4flow2 .node circle,#s4flow2 .node ellipse,#s4flow2 .node polygon,#s4flow2 .node path{fill:#eee;stroke:#999;stroke-width:1px;}#s4flow2 .rough-node .label text,#s4flow2 .node .label text,#s4flow2 .image-shape .label,#s4flow2 .icon-shape .label{text-anchor:middle;}#s4flow2 .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#s4flow2 .rough-node .label,#s4flow2 .node .label,#s4flow2 .image-shape .label,#s4flow2 .icon-shape .label{text-align:center;}#s4flow2 .node.clickable{cursor:pointer;}#s4flow2 .root .anchor path{fill:#666!important;stroke-width:0;stroke:#666;}#s4flow2 .arrowheadPath{fill:#333333;}#s4flow2 .edgePath .path{stroke:#666;stroke-width:1px;}#s4flow2 .flowchart-link{stroke:#666;fill:none;}#s4flow2 .edgeLabel{background-color:white;text-align:center;}#s4flow2 .edgeLabel p{background-color:white;}#s4flow2 .edgeLabel rect{opacity:0.5;background-color:white;fill:white;}#s4flow2 .labelBkg{background-color:rgba(255, 255, 255, 0.5);}#s4flow2 .cluster rect{fill:hsl(0, 0%, 98.9215686275%);stroke:#707070;stroke-width:1px;}#s4flow2 .cluster text{fill:#333;}#s4flow2 .cluster span{color:#333;}#s4flow2 .node .collapsed-indicator{fill:#707070;stroke:none;opacity:0.6;}#s4flow2 .node .collapsed-separator{stroke:#707070;stroke-width:0.75px;}#s4flow2 div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:Microsoft JhengHei,sans-serif;font-size:12px;background:hsl(-160, 0%, 93.3333333333%);border:1px solid #707070;border-radius:2px;pointer-events:none;z-index:100;}#s4flow2 .flowchartTitleText{text-anchor:middle;font-size:18px;fill:#000000;}#s4flow2 rect.text{fill:none;stroke-width:0;}#s4flow2 .icon-shape,#s4flow2 .image-shape{background-color:white;text-align:center;}#s4flow2 .icon-shape p,#s4flow2 .image-shape p{background-color:white;padding:2px;}#s4flow2 .icon-shape .label rect,#s4flow2 .image-shape .label rect{opacity:0.5;background-color:white;fill:white;}#s4flow2 .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#s4flow2 .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#s4flow2 .node .neo-node{stroke:#999;}#s4flow2 [data-look="neo"].node rect,#s4flow2 [data-look="neo"].cluster rect,#s4flow2 [data-look="neo"].node polygon{stroke:url(#s4flow2-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow2 [data-look="neo"].swimlane.cluster rect{filter:none;}#s4flow2 [data-look="neo"].node path{stroke:url(#s4flow2-gradient);stroke-width:1px;}#s4flow2 [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow2 [data-look="neo"].node .neo-line path{stroke:#999;filter:none;}#s4flow2 [data-look="neo"].node circle{stroke:url(#s4flow2-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow2 [data-look="neo"].node circle .state-start{fill:#000000;}#s4flow2 [data-look="neo"].icon-shape .icon{fill:url(#s4flow2-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow2 [data-look="neo"].icon-shape .icon-neo path{stroke:url(#s4flow2-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#s4flow2 :root{--mermaid-font-family:Microsoft JhengHei,sans-serif;}</style><g><marker id="s4flow2_flowchart-v2-pointEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow2_flowchart-v2-pointStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="4.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 5 L 10 10 L 10 0 z" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow2_flowchart-v2-pointEnd-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="11.5" refY="7" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="14" orient="auto"><path d="M 0 0 L 11.5 7 L 0 14 z" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow2_flowchart-v2-pointStart-margin" class="marker flowchart-v2" viewBox="0 0 11.5 14" refX="1" refY="7" markerUnits="userSpaceOnUse" markerWidth="11.5" markerHeight="14" orient="auto"><polygon points="0,7 11.5,14 11.5,0" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></polygon></marker><marker id="s4flow2_flowchart-v2-circleEnd" class="marker flowchart-v2" viewBox="0 0 10 10" refX="11" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow2_flowchart-v2-circleStart" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-1" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 1; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow2_flowchart-v2-circleEnd-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refY="5" refX="12.25" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow2_flowchart-v2-circleStart-margin" class="marker flowchart-v2" viewBox="0 0 10 10" refX="-2" refY="5" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" orient="auto"><circle cx="5" cy="5" r="5" class="arrowMarkerPath" style="stroke-width: 0; stroke-dasharray: 1, 0;"></circle></marker><marker id="s4flow2_flowchart-v2-crossEnd" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="12" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow2_flowchart-v2-crossStart" class="marker cross flowchart-v2" viewBox="0 0 11 11" refX="-1" refY="5.2" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 1,1 l 9,9 M 10,1 l -9,9" class="arrowMarkerPath" style="stroke-width: 2; stroke-dasharray: 1, 0;"></path></marker><marker id="s4flow2_flowchart-v2-crossEnd-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="17.7" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5;"></path></marker><marker id="s4flow2_flowchart-v2-crossStart-margin" class="marker cross flowchart-v2" viewBox="0 0 15 15" refX="-3.5" refY="7.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto"><path d="M 1,1 L 14,14 M 1,14 L 14,1" class="arrowMarkerPath" style="stroke-width: 2.5; stroke-dasharray: 1, 0;"></path></marker><g class="root"><g class="clusters"></g><g class="edgePaths"><path d="M266.871,62L266.871,66.167C266.871,70.333,266.871,78.667,266.871,86.333C266.871,94,266.871,101,266.871,104.5L266.871,108" id="s4flow2-L_A_B_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_A_B_0" data-points="W3sieCI6MjY2Ljg3MTA5Mzc1LCJ5Ijo2Mn0seyJ4IjoyNjYuODcxMDkzNzUsInkiOjg3fSx7IngiOjI2Ni44NzEwOTM3NSwieSI6MTEyfV0=" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M266.871,166L266.871,170.167C266.871,174.333,266.871,182.667,266.871,190.333C266.871,198,266.871,205,266.871,208.5L266.871,212" id="s4flow2-L_B_C_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_B_C_0" data-points="W3sieCI6MjY2Ljg3MTA5Mzc1LCJ5IjoxNjZ9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5IjoxOTF9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5IjoyMTZ9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M266.871,270L266.871,274.167C266.871,278.333,266.871,286.667,266.871,294.333C266.871,302,266.871,309,266.871,312.5L266.871,316" id="s4flow2-L_C_D_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_C_D_0" data-points="W3sieCI6MjY2Ljg3MTA5Mzc1LCJ5IjoyNzB9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5IjoyOTV9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5IjozMjB9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M266.871,374L266.871,378.167C266.871,382.333,266.871,390.667,266.871,398.333C266.871,406,266.871,413,266.871,416.5L266.871,420" id="s4flow2-L_D_E_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_D_E_0" data-points="W3sieCI6MjY2Ljg3MTA5Mzc1LCJ5IjozNzR9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5IjozOTl9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5Ijo0MjR9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M266.871,478L266.871,482.167C266.871,486.333,266.871,494.667,266.871,502.333C266.871,510,266.871,517,266.871,520.5L266.871,524" id="s4flow2-L_E_F_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_E_F_0" data-points="W3sieCI6MjY2Ljg3MTA5Mzc1LCJ5Ijo0Nzh9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5Ijo1MDN9LHsieCI6MjY2Ljg3MTA5Mzc1LCJ5Ijo1Mjh9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M229.031,624.16L212.845,636.633C196.659,649.107,164.286,674.053,148.1,692.027C131.914,710,131.914,721,131.914,726.5L131.914,732" id="s4flow2-L_F_G_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_G_0" data-points="W3sieCI6MjI5LjAzMTE0ODAyMjMwOTY4LCJ5Ijo2MjQuMTYwMDU0MjcyMzA5N30seyJ4IjoxMzEuOTE0MDYyNSwieSI6Njk5fSx7IngiOjEzMS45MTQwNjI1LCJ5Ijo3MzZ9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M304.711,624.16L320.897,636.633C337.083,649.107,369.456,674.053,385.642,692.027C401.828,710,401.828,721,401.828,726.5L401.828,732" id="s4flow2-L_F_H_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_F_H_0" data-points="W3sieCI6MzA0LjcxMTAzOTQ3NzY5MDM1LCJ5Ijo2MjQuMTYwMDU0MjcyMzA5N30seyJ4Ijo0MDEuODI4MTI1LCJ5Ijo2OTl9LHsieCI6NDAxLjgyODEyNSwieSI6NzM2fV0=" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path><path d="M401.828,790L401.828,794.167C401.828,798.333,401.828,806.667,401.828,814.333C401.828,822,401.828,829,401.828,832.5L401.828,836" id="s4flow2-L_H_I_0" class="edge-thickness-normal edge-pattern-solid edge-thickness-normal edge-pattern-solid flowchart-link" style=";" data-edge="true" data-et="edge" data-id="L_H_I_0" data-points="W3sieCI6NDAxLjgyODEyNSwieSI6NzkwfSx7IngiOjQwMS44MjgxMjUsInkiOjgxNX0seyJ4Ijo0MDEuODI4MTI1LCJ5Ijo4NDB9XQ==" data-look="classic" marker-end="url(#s4flow2_flowchart-v2-pointEnd)"></path></g><g class="edgeLabels"><g class="edgeLabel"><g class="label" data-id="L_A_B_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_B_C_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_C_D_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_D_E_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_E_F_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(131.9140625, 699)"><g class="label" data-id="L_F_G_0" transform="translate(-8, -12)"><foreignObject width="16" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>否</p></span></div></foreignObject></g></g><g class="edgeLabel" transform="translate(401.828125, 699)"><g class="label" data-id="L_F_H_0" transform="translate(-8, -12)"><foreignObject width="16" height="24"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"><p>是</p></span></div></foreignObject></g></g><g class="edgeLabel"><g class="label" data-id="L_H_I_0" transform="translate(0, 0)"><foreignObject width="0" height="0"><div xmlns="http://www.w3.org/1999/xhtml" class="labelBkg" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="edgeLabel"></span></div></foreignObject></g></g></g><g class="nodes"><g class="node default" id="s4flow2-flowchart-A-0" data-look="classic" transform="translate(266.87109375, 35)"><rect class="basic label-container" style="" x="-102" y="-27" width="204" height="54"></rect><g class="label" style="" transform="translate(-72, -12)"><rect></rect><foreignObject width="144" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>自訂協定與更新策略</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-B-1" data-look="classic" transform="translate(266.87109375, 139)"><rect class="basic label-container" style="" x="-115.28125" y="-27" width="230.5625" height="54"></rect><g class="label" style="" transform="translate(-85.28125, -12)"><rect></rect><foreignObject width="170.5625" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>FlashInit 準備 FCL RAM</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-C-3" data-look="classic" transform="translate(266.87109375, 243)"><rect class="basic label-container" style="" x="-78.421875" y="-27" width="156.84375" height="54"></rect><g class="label" style="" transform="translate(-48.421875, -12)"><rect></rect><foreignObject width="96.84375" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>逐 block 擦除</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-D-5" data-look="classic" transform="translate(266.87109375, 347)"><rect class="basic label-container" style="" x="-76.90625" y="-27" width="153.8125" height="54"></rect><g class="label" style="" transform="translate(-46.90625, -12)"><rect></rect><foreignObject width="93.8125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>逐 page 寫入</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-E-7" data-look="classic" transform="translate(266.87109375, 451)"><rect class="basic label-container" style="" x="-78" y="-27" width="156" height="54"></rect><g class="label" style="" transform="translate(-48, -12)"><rect></rect><foreignObject width="96" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>產品自訂驗證</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-F-9" data-look="classic" transform="translate(266.87109375, 595)"><polygon points="67,0 134,-67 67,-134 0,-67" class="label-container" transform="translate(-66.5, 67)"></polygon><g class="label" style="" transform="translate(-40, -12)"><rect></rect><foreignObject width="80" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>結果可接受</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-G-11" data-look="classic" transform="translate(131.9140625, 763)"><rect class="basic label-container" style="" x="-123.9140625" y="-27" width="247.828125" height="54"></rect><g class="label" style="" transform="translate(-93.9140625, -12)"><rect></rect><foreignObject width="187.828125" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>保留 Boot 由產品決定復原</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-H-13" data-look="classic" transform="translate(401.828125, 763)"><rect class="basic label-container" style="" x="-96" y="-27" width="192" height="54"></rect><g class="label" style="" transform="translate(-66, -12)"><rect></rect><foreignObject width="132" height="24"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table-cell; white-space: nowrap; line-height: 1.5; max-width: 200px; text-align: center;"><span class="nodeLabel"><p>完成回覆 停止更新</p></span></div></foreignObject></g></g><g class="node default" id="s4flow2-flowchart-I-15" data-look="classic" transform="translate(401.828125, 879)"><rect class="basic label-container" style="" x="-130" y="-39" width="260" height="78"></rect><g class="label" style="" transform="translate(-100, -24)"><rect></rect><foreignObject width="200" height="48"><div xmlns="http://www.w3.org/1999/xhtml" style="display: table; white-space: break-spaces; line-height: 1.5; max-width: 200px; text-align: center; width: 200px;"><span class="nodeLabel"><p>有效性同意後 RunApplication</p></span></div></foreignObject></g></g></g></g></g><defs><filter id="s4flow2-drop-shadow" height="130%" width="130%"><feDropShadow dx="4" dy="4" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><defs><filter id="s4flow2-drop-shadow-small" height="150%" width="150%"><feDropShadow dx="2" dy="2" stdDeviation="0" flood-opacity="0.06" flood-color="#000000"></feDropShadow></filter></defs><linearGradient id="s4flow2-gradient" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="hsl(0, 0%, 83.3333333333%)" stop-opacity="1"></stop><stop offset="100%" stop-color="hsl(0, 0%, 88.9215686275%)" stop-opacity="1"></stop></linearGradient></svg></div>
+
+<p>Boot startup 初始化自 <code>0xFEDE0000</code> 起的 96 KiB local RAM 及 32 KiB retention RAM，保留頂端 cookie。</p>
+<ol>
+<li>前景初始化時由 <code>Device_ReadPrepare()</code> 準備 RAM reader。</li>
+<li>自訂協定開始寫入前，呼叫 <code>Device_FlashInit()</code>。</li>
+<li>初始化依序執行 <code>R_FCL_Init()</code>、<code>R_FCL_CopySections()</code>、<code>R_FCL_CMD_PREPARE_ENV</code>。</li>
+<li>確認 block 數、末位址與 Boot/App 擦除邊界。</li>
+<li>對 App 區呼叫 <code>Device_FlashErase(byte_address)</code>；adapter 會轉換成正確 block index。</li>
+<li>每次 <code>Device_FlashWritePage(byte_address, page)</code> 寫入 256 bytes，buffer 須 4-byte 對齊。</li>
+<li>每次結果非零才表示該操作成功，失敗時讀取 <code>Device_FlashLastStatus()</code>。</li>
+<li>需要讀回時使用 <code>Device_FlashRead(address, out, size)</code>，其 ECC-safe reader 避免直接讀取問題區。</li>
+<li>產品自行決定完成條件、有效性、回覆及斷電復原。</li>
+</ol>
+<ul>
+<li>前 64 KiB 採 8 KiB 擦除 block，後續採 32 KiB，共 38 blocks。</li>
+<li>Flash API 拒絕 Boot 位址、未對齊或超出範圍的擦寫。</li>
+<li>FCL CPU 參數由 <code>DEVICE_CPU_MHZ=120</code> 提供。</li>
+<li>保留 internal-handler 與 <code>R_FCL_NO_BFA_SWITCH</code> 設定。</li>
+<li>FCL RAM 程式負責 read / P-E mode 切換，整段操作遮蔽 IRQ，不在 Flash busy 中解析命令或輸出 Log。</li>
+<li><code>FCL_user/fcl_cfg.h</code> 關閉不使用的組態、Option Byte、ID、Reset Vector 及 Security Flags 管理 API。</li>
+<li>預設 <code>CKDIVMD=1</code>。修改時須依 FCL S1 說明重新核對 FCU 時脈。</li>
+<li>App 不連結 Flash 擦寫，須回 Boot 進行更新。</li>
+</ul>
+<h2 id="6-僅有兩個空白策略回呼">6. 僅有兩個空白策略回呼</h2>
+<p><code>hal/image/user_image.c</code> 沒有固定格式、驗證演算法或更新引擎：</p>
+<pre><code class="language-c">unsigned char UserImage_ValidateApplication(void)
+{
+    /* Implement the product-specific acceptance policy here. */
+    return 0U;
+}
+
+#if defined(DEVICE_ROLE_BOOT)
+unsigned char UserImage_UpdateActive(void)
+{
+    /* Return nonzero while the custom update owns the image. */
+    return 0U;
+}
+#endif
+</code></pre>
+<ol>
+<li>自訂協定直接呼叫本地 Flash API，不經額外更新包裝層。</li>
+<li>有效性未實作時維持 0，不可僅因位址有資料便認可 App。</li>
+<li>更新進行中令 <code>UserImage_UpdateActive()</code> 回傳非零。</li>
+<li>產品自行維持重啟後仍可識別的更新失敗及有效性條件。</li>
+<li>App 封裝不插入映像欄位。原始連結內容保留，空隙及最後一頁以 FF 填補。</li>
+<li>Boot/App 仍須遵守入口、EBASE、INTBP 及實體 Flash/RAM 邊界。</li>
+</ol>
+<h2 id="7-app-返回-boot-的埋入點">7. App 返回 Boot 的埋入點</h2>
+<ol>
+<li>在 App 的 <code>UserProtocol_Process()</code> 辨識自訂更新請求。</li>
+<li>透過 <code>Device_I2cPublishReply()</code> 發布協定所需回覆。</li>
+<li>在 <code>UserProtocol_Poll()</code> 等待回覆完整送達及 <code>Device_I2cIdle()</code>。</li>
+<li>呼叫 <code>Device_ReturnToBoot()</code>。</li>
+<li>該函式將 signature、request、反碼及 owner 寫入共用 16-byte RAM，執行軟體重置。</li>
+<li>Boot 消費一次有效請求，保持 Boot 等待更新。</li>
+</ol>
+<p>一般 <code>RH850_software_reset()</code> 不建立停留 Boot 請求。
+啟用 App UART0 console 時 Z/z、X/x 也是一般重置。</p>
+<p>Boot 的自動交接僅嘗試一次：</p>
+<ul>
+<li>已經過 <code>DEVICE_BOOT_HOLD_MS=3000</code>。</li>
+<li>沒有返回 Boot 請求，也未收到完整 I2C write。</li>
+<li>沒有活動更新且 I2C idle。</li>
+<li><code>UserImage_ValidateApplication()</code> 同意。</li>
+</ul>
+<p><code>Device_RunApplication()</code> 停止 RIIC1/OSTM0，寫入 App owner，切換 EBASE/INTBP 後跳轉 App startup。
+App 保留對 Boot 交接 cookie 的檢查，不支援跳過 Boot 直接以 debugger 啟動。</p>
+<h2 id="8-改變-boot-分區">8. 改變 Boot 分區</h2>
+<p>本工程已預設 Boot64K，不需先修改分區才能建立。</p>
+<div class="table-scroll" role="region" aria-label="對照表" tabindex="0"><table>
+<thead>
+<tr>
+<th>Boot 保留</th>
+<th><code>BOOT_FLASH_SIZE</code></th>
+<th>App entry</th>
+<th>EBASE</th>
+<th>INTBP</th>
+<th>一般程式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>16 KiB</td>
+<td><code>0x00004000UL</code></td>
+<td><code>0x00004000</code></td>
+<td><code>0x00004200</code></td>
+<td><code>0x00004400</code></td>
+<td><code>0x00005000</code></td>
+</tr>
+<tr>
+<td>32 KiB</td>
+<td><code>0x00008000UL</code></td>
+<td><code>0x00008000</code></td>
+<td><code>0x00008200</code></td>
+<td><code>0x00008400</code></td>
+<td><code>0x00009000</code></td>
+</tr>
+<tr>
+<td>64 KiB</td>
+<td><code>0x00010000UL</code></td>
+<td><code>0x00010000</code></td>
+<td><code>0x00010200</code></td>
+<td><code>0x00010400</code></td>
+<td><code>0x00011000</code></td>
+</tr>
+</tbody></table></div>
+<ol>
+<li>在配對兩個工程的 <code>boot_layout.h</code> 設定同一 <code>BOOT_FLASH_SIZE</code>。</li>
+<li>在 App 的 <strong>Link Options → Section → Section start address</strong> 更新 <code>APP_ENTRY</code>、<code>RESET</code>、<code>EIINTTBL.const</code> 及一般 ROM 群組起點，使用上表數值。</li>
+<li>Boot 的 RESET 維持 0，EIINTTBL 維持 <code>0x200</code>，一般 ROM 群組維持 <code>0x600</code>。</li>
+<li>保留既有 RAM、reader、FCL 區域與連結根。</li>
+<li>分別在兩工程執行 Rebuild，核對生成的交接組合碼、map 與 image summary。</li>
+<li>重新產生 App BIN/HEX，不能沿用舊分區輸出。</li>
+<li>實板確認重置、交接及更新恢復後，才能交付部署。</li>
+</ol>
+<p>工程既有 pre-build 依 <code>boot_layout.h</code> 投影 EBASE/INTBP 跳轉碼並驗證 linker 設定，不重設 SCFG。
+<code>0x3000</code> 是 12 KiB，且不是本裝置低位址 8 KiB block 邊界，不列為可用 App 起點。</p>
+<h2 id="9-檢查與來源">9. 檢查與來源</h2>
+<ul>
+<li>檢查 MCU、16 MHz/CPU120、RIIC1 腳位及 1 ms tick。</li>
+<li>核對配對分區、IRQ table、cookie、FCL RAM 及 Boot 實際容量。</li>
+<li>檢查完整回覆後才重置，Flash busy 時 Host 會等待。</li>
+<li>實板驗證供電、I2C timing、Flash、冷啟動與中斷更新復原。</li>
+<li>本工程尚未代表上述實板項目通過。</li>
+</ul>
+<p><a href="https://www.renesas.com/en/products/rh850-f1km-s1">RH850/F1KM-S1</a> · <a href="https://www.renesas.com/en/document/dst/rh850f1kh-rh850f1km-datasheet">Datasheet</a></p>
+<p><a href="https://www.renesas.com/en/document/mah/rh850f1k-rh850f1km-users-manual-hardware-addendum-additional-products-rev130">新增產品硬體補遺</a> · <a href="https://www.renesas.com/en/document/apn/rh850-code-flash-libraries">FCL</a></p>
+<p><a href="https://tool-support.renesas.com/autoupdate/support/onlinehelp/csp/V6.00.00/CS%2B.chm/DebugTool-RH850.chm/Output/db_kinou_prog5-nav-1.html">CS+ 下載設定</a></p>
+<p>硬體補遺對照：R01UH0684EJ0130 的 100-pin pin assignment、S1 記憶體與 RIIC 路由。
+Renesas SDK 與 FCL 保留原廠聲明及使用條件。</p>
+</main></body></html>
